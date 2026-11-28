@@ -4,7 +4,7 @@ CREATE TABLE LOG(
 LogMessage VARCHAR(100),
 logDate DATETIME
 )
---Part – A 
+--Part â€“ A 
 --1. Create trigger for printing appropriate message after student registration. 
 CREATE OR ALTER TRIGGER  TR_AFTER_STUDENT
 ON STUDENT
@@ -75,7 +75,7 @@ BEGIN
 	WHERE FacultyID IN (SELECT FacultyID FROM INSERTED)
 END
 DROP TRIGGER TR_AFTER_FACULTY
---Part – B 
+--Part â€“ B 
 --7. Create trigger for auto-stamping enrollment dates. 
 CREATE OR ALTER TRIGGER TR_AFTER_ENROLLMENT
 ON ENROLLMENT
@@ -99,7 +99,7 @@ ON COURSE_ASSIGNMENT
 AFTER INSERT
 AS
 BEGIN
-	DECLARE @CID INT
+	DECLARE @CID VARCHAR(10)
 	DECLARE @FID INT
 	DECLARE @CNAME VARCHAR(100)
 	DECLARE @FNAME VARCHAR(100)
@@ -111,10 +111,34 @@ END
 DROP TRIGGER TR_AFTER_COURSE_ASSIGNMENT
 --Part - C 
 --9. Create trigger for updating student phone and print the old and new phone number. 
-CREATE OR ALTER TRIGGER TR_AFTER_STUDENT
+CREATE OR ALTER TRIGGER TR_AFTER_STUDENT_PHONE
 ON STUDENT
 AFTER UPDATE
 AS
 BEGIN
-	PRINT SELECT
---10. Create trigger for updating course credit log old and new credits in log table. 
+	IF UPDATE(StuPhone)
+	BEGIN
+		DECLARE @OLDPHONE VARCHAR(15), @NEWPHONE VARCHAR(15);
+		SELECT @OLDPHONE = StuPhone FROM DELETED;
+		SELECT @NEWPHONE = StuPhone FROM INSERTED;
+		PRINT CONCAT('Old Phone: ', ISNULL(@OLDPHONE, 'NULL'), ' | New Phone: ', ISNULL(@NEWPHONE, 'NULL'));
+	END
+END;
+DROP TRIGGER TR_AFTER_STUDENT_PHONE;
+
+--10. Create trigger for updating course credit log old and new credits in log table.
+CREATE OR ALTER TRIGGER TR_AFTER_COURSE_CREDITS
+ON COURSE
+AFTER UPDATE
+AS
+BEGIN
+	IF UPDATE(CourseCredits)
+	BEGIN
+		DECLARE @CID VARCHAR(10), @OLDCRED INT, @NEWCRED INT;
+		SELECT @CID = CourseID, @OLDCRED = CourseCredits FROM DELETED;
+		SELECT @NEWCRED = CourseCredits FROM INSERTED;
+		INSERT INTO LOG (LogMessage, logDate)
+		VALUES (CONCAT('Course ', @CID, ' credits changed from ', @OLDCRED, ' to ', @NEWCRED), GETDATE());
+	END
+END;
+DROP TRIGGER TR_AFTER_COURSE_CREDITS;

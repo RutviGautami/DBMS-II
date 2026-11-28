@@ -1,5 +1,5 @@
 --Lab-8 Exception Handling 
--- Part – A 
+-- Part â€“ A 
 --1. Handle Divide by Zero Error and Print message like: Error occurs that is - Divide by zero error. 
 CREATE OR ALTER PROCEDURE PR_ZERODIVERROR
 @A INT,
@@ -15,7 +15,7 @@ END
 
 EXEC PR_ZERODIVERROR 10,0;
 
---2. Try to convert string to integer and handle the error using try…catch block. 
+--2. Try to convert string to integer and handle the error using tryâ€¦catch block. 
 CREATE OR ALTER PROCEDURE PR_STRTOINT
 @A VARCHAR(5)
 AS BEGIN
@@ -119,7 +119,7 @@ END
 EXEC PR_FOREKEYVIOLATION 100000,101,'01-07-2021','A','COMPLETED'
 SELECT * FROM ENROLLMENT
 
---Part – B 
+--Part â€“ B 
 --7. Handle Invalid Date Format 
 CREATE OR ALTER PROCEDURE PR_INVALIDDATE
 @B DATE
@@ -137,9 +137,69 @@ BEGIN CATCH
 		ERROR_SEVERITY() AS SEVERITY,
 		ERROR_STATE() AS STAT
 	END CATCH
---8. Procedure to Update faculty’s Email with Error Handling. 
+--8. Procedure to Update facultyâ€™s Email with Error Handling. 
+CREATE OR ALTER PROCEDURE PR_UPDATE_FACULTY_EMAIL
+	@FacultyID INT,
+	@NewEmail VARCHAR(100)
+AS
+BEGIN
+	BEGIN TRY
+		IF NOT EXISTS (SELECT 1 FROM FACULTY WHERE FacultyID = @FacultyID)
+			THROW 50002, 'FacultyID not found in database.', 1;
+
+		IF @NewEmail NOT LIKE '%_@_%._%'
+			THROW 50003, 'Invalid email format.', 1;
+
+		UPDATE FACULTY
+		SET FacultyEmail = @NewEmail
+		WHERE FacultyID = @FacultyID;
+
+		PRINT 'Faculty email updated successfully.';
+	END TRY
+	BEGIN CATCH
+		SELECT
+			ERROR_NUMBER() AS ErrorNumber,
+			ERROR_MESSAGE() AS ErrorMessage,
+			ERROR_SEVERITY() AS ErrorSeverity,
+			ERROR_STATE() AS ErrorState;
+	END CATCH
+END;
+GO
+EXEC PR_UPDATE_FACULTY_EMAIL 101, 'sheth.updated@univ.edu';
 
 --9. Throw custom exception that throws error if the data is invalid. 
---Part – C 
---10. Write a script that checks if a faculty’s salary is NULL. If it is, use RAISERROR to show a message with a 
+CREATE OR ALTER PROCEDURE PR_VALIDATE_CREDITS
+	@Credits INT
+AS
+BEGIN
+	BEGIN TRY
+		IF @Credits IS NULL OR @Credits < 1 OR @Credits > 10
+			THROW 50004, 'Invalid course credits: value must be between 1 and 10.', 1;
+		PRINT 'Valid course credits.';
+	END TRY
+	BEGIN CATCH
+		SELECT
+			ERROR_NUMBER() AS ErrorNumber,
+			ERROR_MESSAGE() AS ErrorMessage,
+			ERROR_SEVERITY() AS ErrorSeverity,
+			ERROR_STATE() AS ErrorState;
+	END CATCH
+END;
+GO
+EXEC PR_VALIDATE_CREDITS 15;
+
+--Part â€“ C 
+--10. Write a script that checks if a facultyâ€™s salary is NULL. If it is, use RAISERROR to show a message with a 
 --severity of 16. (Note: Do not use any table)
+DECLARE @FacultySalary DECIMAL(10, 2) = NULL;
+BEGIN TRY
+	IF @FacultySalary IS NULL
+		RAISERROR('Faculty salary cannot be NULL.', 16, 1);
+END TRY
+BEGIN CATCH
+	SELECT
+		ERROR_NUMBER() AS ErrorNumber,
+		ERROR_MESSAGE() AS ErrorMessage,
+		ERROR_SEVERITY() AS ErrorSeverity,
+		ERROR_STATE() AS ErrorState;
+END CATCH;

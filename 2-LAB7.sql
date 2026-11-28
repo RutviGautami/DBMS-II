@@ -1,6 +1,6 @@
  --Lab-7 Trigger (Instead of trigger) 
 -- Table : Log(LogMessage varchar(100), logDate Datetime) 
---Part – A 
+--Part â€“ A 
 --1. Create trigger for blocking student deletion. 
 CREATE OR ALTER TRIGGER TR_STU_DELETION
 ON STUDENT
@@ -35,8 +35,8 @@ AS BEGIN
 	INSERT INTO LOG VALUES('INSERT/UPDATE/DELETE OPERATION NOT HAPPENED',GETDATE())
 END
 DROP TRIGGER TR_COU_CHANGE
---5. Create trigger to Block student to update their enrollment year and print message ‘students are not 
---allowed to update their enrollment year’ 
+--5. Create trigger to Block student to update their enrollment year and print message â€˜students are not 
+--allowed to update their enrollment yearâ€™ 
 CREATE OR ALTER TRIGGER TR_STU_UPDATE
 ON STUDENT
 INSTEAD OF UPDATE
@@ -60,8 +60,8 @@ AS BEGIN
 	END	
 END
 DROP TRIGGER TR_STU_LESS_18
---Part – B 
---7. Create trigger for unique faculty’s email check. 
+--Part â€“ B 
+--7. Create trigger for unique facultyâ€™s email check. 
 CREATE OR ALTER TRIGGER TR_UNIQUE_FAC
 ON FACULTY
 INSTEAD OF INSERT
@@ -96,4 +96,41 @@ DROP TRIGGER TR_UNIQUE_ENROLL
 --Part - C 
 --9. Create trigger to Allow enrolment in month from Jan to August, otherwise print message enrolment 
 --closed. 
---10. Create trigger to Allow only grade change in enrollment (block other updates) 
+CREATE OR ALTER TRIGGER TR_ENROLL_MONTH_CHECK
+ON ENROLLMENT
+INSTEAD OF INSERT
+AS
+BEGIN
+	IF EXISTS (SELECT 1 FROM INSERTED WHERE MONTH(ISNULL(EnrollmentDate, GETDATE())) BETWEEN 1 AND 8)
+	BEGIN
+		INSERT INTO ENROLLMENT (StudentID, CourseID, EnrollmentDate, Grade, EnrollmentStatus)
+		SELECT StudentID, CourseID, EnrollmentDate, Grade, EnrollmentStatus
+		FROM INSERTED
+		WHERE MONTH(ISNULL(EnrollmentDate, GETDATE())) BETWEEN 1 AND 8;
+	END
+	ELSE
+	BEGIN
+		PRINT 'enrolment closed';
+	END
+END;
+DROP TRIGGER TR_ENROLL_MONTH_CHECK;
+
+--10. Create trigger to Allow only grade change in enrollment (block other updates)
+CREATE OR ALTER TRIGGER TR_ENROLL_GRADE_ONLY
+ON ENROLLMENT
+INSTEAD OF UPDATE
+AS
+BEGIN
+	IF UPDATE(StudentID) OR UPDATE(CourseID) OR UPDATE(EnrollmentDate) OR UPDATE(EnrollmentStatus)
+	BEGIN
+		PRINT 'Only Grade updates are allowed on ENROLLMENT table';
+	END
+	ELSE
+	BEGIN
+		UPDATE E
+		SET E.Grade = I.Grade
+		FROM ENROLLMENT E
+		JOIN INSERTED I ON E.EnrollmentID = I.EnrollmentID;
+	END
+END;
+DROP TRIGGER TR_ENROLL_GRADE_ONLY;

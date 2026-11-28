@@ -142,9 +142,62 @@ BEGIN
 END;
 SELECT dbo.FN_Palindrome(121);  
 --13. Write a scalar function to calculate the sum of Credits for all courses in the 'CSE' department. 
+CREATE OR ALTER FUNCTION FN_CSECreditSum()
+RETURNS INT
+AS
+BEGIN
+	DECLARE @TOTAL INT;
+	SELECT @TOTAL = ISNULL(SUM(CourseCredits), 0)
+	FROM COURSE
+	WHERE CourseDepartment = 'CSE';
+	RETURN @TOTAL;
+END;
+GO
+SELECT DBO.FN_CSECreditSum() AS TotalCSECredits;
+
 --14. Write a table-valued function that returns all courses taught by faculty with a specific designation. 
+CREATE OR ALTER FUNCTION FN_CoursesByDesignation(@Designation VARCHAR(50))
+RETURNS TABLE
+AS
+RETURN
+(
+	SELECT DISTINCT C.CourseID, C.CourseName, C.CourseCredits, F.FacultyName, F.FacultyDesignation
+	FROM COURSE C
+	JOIN COURSE_ASSIGNMENT CA ON C.CourseID = CA.CourseID
+	JOIN FACULTY F ON CA.FacultyID = F.FacultyID
+	WHERE F.FacultyDesignation = @Designation
+);
+GO
+SELECT * FROM DBO.FN_CoursesByDesignation('Professor');
+
 --Part - C 
 --15. Write a scalar function that accepts StudentID and returns their total enrolled credits (sum of credits 
 --from all active enrollments). 
+CREATE OR ALTER FUNCTION FN_ActiveEnrolledCredits(@StudentID INT)
+RETURNS INT
+AS
+BEGIN
+	DECLARE @TOTAL INT;
+	SELECT @TOTAL = ISNULL(SUM(C.CourseCredits), 0)
+	FROM ENROLLMENT E
+	JOIN COURSE C ON E.CourseID = C.CourseID
+	WHERE E.StudentID = @StudentID AND E.EnrollmentStatus = 'Active';
+	RETURN @TOTAL;
+END;
+GO
+SELECT DBO.FN_ActiveEnrolledCredits(1) AS ActiveCredits;
+
 --16. Write a scalar function that accepts two dates (joining date range) and returns the count of faculty 
 --who joined in that period.
+CREATE OR ALTER FUNCTION FN_FacultyJoinedCount(@FromDate DATE, @ToDate DATE)
+RETURNS INT
+AS
+BEGIN
+	DECLARE @CNT INT;
+	SELECT @CNT = COUNT(*)
+	FROM FACULTY
+	WHERE FacultyJoiningDate BETWEEN @FromDate AND @ToDate;
+	RETURN @CNT;
+END;
+GO
+SELECT DBO.FN_FacultyJoinedCount('2010-01-01', '2016-12-31') AS FacultyCount;
